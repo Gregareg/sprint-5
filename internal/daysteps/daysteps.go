@@ -1,6 +1,7 @@
 package daysteps
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -11,65 +12,45 @@ import (
 )
 
 type DaySteps struct {
-	Steps                 int
-	Duration              time.Duration
-	personaldata.Personal // Встраивание для доступа к Weight и Height
+	Steps    int
+	Duration time.Duration
+	personaldata.Personal
 }
 
+// Добавляем метод Print для main.go
 func (ds DaySteps) Print() {
 	ds.Personal.Print()
 }
 
-func (ds *DaySteps) Parse(datastring string) (err error) {
+func (ds *DaySteps) Parse(datastring string) error {
 	parts := strings.Split(datastring, ",")
 	if len(parts) != 2 {
-		return fmt.Errorf("неверный формат данных")
+		return errors.New("invalid data format")
 	}
 
-	// Парсим количество шагов - БЕЗ TrimSpace для строгой проверки
 	stepsStr := parts[0]
 	if stepsStr == "" {
-		return fmt.Errorf("количество шагов не может быть пустым")
-	}
-
-	// Строгая проверка на пробелы
-	if strings.HasPrefix(stepsStr, " ") || strings.HasSuffix(stepsStr, " ") {
-		return fmt.Errorf("неверный формат данных")
-	}
-
-	// Проверяем на другие пробельные символы внутри
-	if strings.ContainsAny(stepsStr, " \t\n\r") {
-		return fmt.Errorf("неверный формат данных")
-	}
-
-	// Обрабатываем специальные случаи
-	if stepsStr == "+" || stepsStr == "-" {
-		return fmt.Errorf("ошибка преобразования шагов")
+		return errors.New("steps count cannot be empty")
 	}
 
 	steps, err := strconv.Atoi(stepsStr)
 	if err != nil {
-		return fmt.Errorf("ошибка преобразования шагов")
+		return err
 	}
 
 	if steps <= 0 {
-		return fmt.Errorf("количество шагов должно быть положительным")
+		return errors.New("steps count must be positive")
 	}
 	ds.Steps = steps
 
-	// Парсим продолжительность - тоже строгая проверка
 	durationStr := parts[1]
-	if strings.HasPrefix(durationStr, " ") || strings.HasSuffix(durationStr, " ") {
-		return fmt.Errorf("ошибка преобразования продолжительности")
-	}
-
 	duration, err := time.ParseDuration(durationStr)
 	if err != nil {
-		return fmt.Errorf("ошибка преобразования продолжительности")
+		return err
 	}
 
 	if duration <= 0 {
-		return fmt.Errorf("продолжительность должна быть положительной")
+		return errors.New("duration must be positive")
 	}
 	ds.Duration = duration
 
